@@ -19,23 +19,36 @@ CATEGORIAS = {
     # "Outros" deveria estar aqui, mas decidi deixar como regra no back por enquanto
     "Imagens": ["jpg", "jpeg", "png"],
     "Documentos": ["pdf", "txt"],
-    "Musicas": "mp3",
+    "Musicas": ["mp3"],
 }
 
 def verifica_caminho(caminho: Path) -> bool:
-    return caminho.exists()
+    return caminho.exists() and caminho.is_dir()
+
+def verifica_se_existe(caminho: Path, valor: int = 1) -> int:
+    if '_' in caminho.name.split('_')[-1] and not caminho.exists():
+        valor_splitado = int(caminho.name.split('_')[-1])
+        print(valor_splitado)
+        return valor_splitado
+    return verifica_se_existe(caminho, valor + 1)
 
 def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
-    status = 'erro'
+    status = 'movido'
+    valor_splitado = 1
     if not caminho_atual.exists():
+        status = 'erro'
         return status
     if not caminho_futuro.parent.exists():
         caminho_futuro.parent.mkdir(parents=True)
     if caminho_futuro.exists():
-        status = 'ignorado'
-        return status
+        status = 'duplicado'
+        print(caminho_futuro)
+        valor_splitado = verifica_se_existe(caminho)
+        print(valor_splitado)
+    else:
+        arquivo_novo = caminho_futuro.stem + "_" + str(valor_splitado) + caminho_futuro.suffix
+        caminho_atual.replace(caminho_futuro.parent.joinpath(arquivo_novo))
     caminho_atual.replace(caminho_futuro)
-    status = 'movido'
     return status
 
 def classificar_arquivo(arquivo: Path) -> str:
@@ -79,13 +92,14 @@ else:
         ignorados = 0
         erros = 0
         for arquivo in arquivos:
-            if move_arquivo(arquivo[0], arquivo[1]) == 'movido':
+            movimento = move_arquivo(arquivo[0], arquivo[1])
+            if movimento == 'movido':
                 movidos += 1
                 print(f"Movido - {arquivo}")
-            elif move_arquivo(arquivo[0], arquivo[1]) == 'ignorado':
+            elif movimento == 'duplicado':
                 ignorados += 1
                 print(f"Ignorado - {arquivo}")
-            elif move_arquivo(arquivo[0], arquivo[1]) == 'erro':
+            elif movimento == 'erro':
                 erros += 1
                 print(f"Erro - {arquivo}")
             else:
