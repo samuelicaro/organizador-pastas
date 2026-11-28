@@ -14,7 +14,7 @@ parser.add_argument('-d', '--dry-run', action="store_true")
 args = parser.parse_args()
 
 # Receber diretório pelo terminal
-caminho = Path(args.caminho)
+CAMINHO_ARG = Path(args.caminho)
 CATEGORIAS = {
     # "Outros" deveria estar aqui, mas decidi deixar como regra no back por enquanto
     "Imagens": ["jpg", "jpeg", "png"],
@@ -22,32 +22,46 @@ CATEGORIAS = {
     "Musicas": ["mp3"],
 }
 
+def verifica_dir_vazio(caminho: Path) -> bool:
+    return len([i for i in caminho.iterdir()]) <= 0
+
 def verifica_caminho(caminho: Path) -> bool:
     return caminho.exists() and caminho.is_dir()
 
-def verifica_se_existe(caminho: Path, valor: int = 1) -> int:
-    if '_' in caminho.name.split('_')[-1] and not caminho.exists():
-        valor_splitado = int(caminho.name.split('_')[-1])
-        print(valor_splitado)
+def verifica_se_existe(caminho_daqui: Path, valor: int = 1) -> int:
+    print(caminho_daqui)
+    nome_splitado = caminho_daqui.stem.split('_')[-1]
+    print("NOME SPLITADO: ", nome_splitado)
+    print("VALOR: ", valor)
+    if '_' in caminho_daqui.name and type(nome_splitado) == int:
+        valor_splitado = int(nome_splitado)
         return valor_splitado
-    return verifica_se_existe(caminho, valor + 1)
+    return valor
 
 def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
     status = 'movido'
     valor_splitado = 1
     if not caminho_atual.exists():
+        # verifica se a origem existe, se nao existir ele retorna um status de erro
         status = 'erro'
         return status
     if not caminho_futuro.parent.exists():
+        # se a pasta "pai" nao existe, ele é criada
         caminho_futuro.parent.mkdir(parents=True)
-    if caminho_futuro.exists():
+    while caminho_futuro.exists():
+        # se o destino já existe, ele retorna um status de duplicado
         status = 'duplicado'
-        print(caminho_futuro)
-        valor_splitado = verifica_se_existe(caminho)
-        print(valor_splitado)
-    else:
-        arquivo_novo = caminho_futuro.stem + "_" + str(valor_splitado) + caminho_futuro.suffix
-        caminho_atual.replace(caminho_futuro.parent.joinpath(arquivo_novo))
+        # aqui chega o caminho destino pra tentar duplicar o arquivo atraves de _numero, ou seja, se tiver _1 -> _2.
+        valor_splitado = verifica_se_existe(caminho_futuro, valor_splitado + 1)
+        caminho_alvo = Path(caminho_futuro.stem + "_" + str(valor_splitado) + caminho_futuro.suffix.lower())
+        # print("CRIADO: ", caminho_alvo)
+        caminho_futuro = caminho_futuro.parent.joinpath(caminho_alvo)
+        # print("ATUALIZADO: ", caminho_futuro)
+
+    if not caminho_futuro.exists():
+        caminho_alvo = Path(caminho_futuro.stem + caminho_futuro.suffix.lower())
+        caminho_futuro = caminho_futuro.parent.joinpath(caminho_alvo)
+
     caminho_atual.replace(caminho_futuro)
     return status
 
@@ -76,20 +90,23 @@ def cria_simulacao(arquivos: list) -> list:
     caminhos = []
     for arquivo in arquivos:
         caminho_atual = arquivo[0]
-        caminho_futuro = caminho.joinpath(arquivo[1], arquivo[0].name)
+        caminho_futuro = CAMINHO_ARG.joinpath(arquivo[1], arquivo[0].name)
         print(f"Caminho atual: {caminho_atual} | Caminho futuro: {caminho_futuro}")
         caminhos.append((caminho_atual, caminho_futuro))
     return caminhos
 
 if args.dry_run:
-    arquivos = cria_simulacao(lista_arquivos(caminho))
+    arquivos = cria_simulacao(lista_arquivos(CAMINHO_ARG))
     sys.exit()
 else:
-    arquivos = cria_simulacao(lista_arquivos(caminho))
+    if verifica_dir_vazio(CAMINHO_ARG):
+        print("Diretório vazio. Tente novamente")
+        sys.exit()
+    arquivos = cria_simulacao(lista_arquivos(CAMINHO_ARG))
     decisao = input("Confirmar mudanças? (y/n)\n")
     if decisao == 'y':
         movidos = 0
-        ignorados = 0
+        duplicados = 0
         erros = 0
         for arquivo in arquivos:
             movimento = move_arquivo(arquivo[0], arquivo[1])
@@ -97,15 +114,15 @@ else:
                 movidos += 1
                 print(f"Movido - {arquivo}")
             elif movimento == 'duplicado':
-                ignorados += 1
-                print(f"Ignorado - {arquivo}")
+                duplicados += 1
+                print(f"Duplicado - {arquivo}")
             elif movimento == 'erro':
                 erros += 1
                 print(f"Erro - {arquivo}")
             else:
                 print('Erro ao mover os arquivos.')
                 sys.exit()
-        print(f"Movidos: {movidos} | Ignorados: {ignorados} | Com erro: {erros}")
+        print(f"Movidos: {movidos} | Duplicados: {duplicados} | Com erro: {erros}")
     elif decisao == 'n':
         print("Operação cancelada.")
         sys.exit()
