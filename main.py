@@ -33,14 +33,15 @@ def verifica_se_existe(caminho_daqui: Path, valor: int = 1) -> int:
     nome_splitado = caminho_daqui.stem.split('_')[-1]
     print("NOME SPLITADO: ", nome_splitado)
     print("VALOR: ", valor)
-    if '_' in caminho_daqui.name and type(nome_splitado) == int:
+    if '_' in caminho_daqui.name and nome_splitado.isdigit():
         valor_splitado = int(nome_splitado)
         return valor_splitado
     return valor
 
 def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
     status = 'movido'
-    valor_splitado = 1
+    valor_splitado = 0
+    caminho_alvo = caminho_futuro
     if not caminho_atual.exists():
         # verifica se a origem existe, se nao existir ele retorna um status de erro
         status = 'erro'
@@ -48,19 +49,19 @@ def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
     if not caminho_futuro.parent.exists():
         # se a pasta "pai" nao existe, ele é criada
         caminho_futuro.parent.mkdir(parents=True)
-    while caminho_futuro.exists():
+
+    while caminho_alvo.exists():
         # se o destino já existe, ele retorna um status de duplicado
         status = 'duplicado'
         # aqui chega o caminho destino pra tentar duplicar o arquivo atraves de _numero, ou seja, se tiver _1 -> _2.
         valor_splitado = verifica_se_existe(caminho_futuro, valor_splitado + 1)
-        caminho_alvo = Path(caminho_futuro.stem + "_" + str(valor_splitado) + caminho_futuro.suffix.lower())
-        # print("CRIADO: ", caminho_alvo)
-        caminho_futuro = caminho_futuro.parent.joinpath(caminho_alvo)
-        # print("ATUALIZADO: ", caminho_futuro)
+
+        caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_futuro.stem + "_" + str(valor_splitado) + caminho_futuro.suffix.lower()))
 
     if not caminho_futuro.exists():
         caminho_alvo = Path(caminho_futuro.stem + caminho_futuro.suffix.lower())
-        caminho_futuro = caminho_futuro.parent.joinpath(caminho_alvo)
+    caminho_alvo = caminho_alvo.name
+    caminho_futuro = caminho_futuro.parent.joinpath(caminho_alvo)
 
     caminho_atual.replace(caminho_futuro)
     return status
