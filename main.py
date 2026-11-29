@@ -28,21 +28,31 @@ def verifica_dir_vazio(caminho: Path) -> bool:
 def verifica_caminho(caminho: Path) -> bool:
     return caminho.exists() and caminho.is_dir()
 
-def verifica_se_existe(caminho_daqui: Path, valor: int = 1) -> int:
-    print(caminho_daqui)
-    nome_splitado = caminho_daqui.stem.split('_')[-1]
-    # TODO: ajeitar a lógica de criar novos nomes a partir do original
-    # problema que está acontecendo: foto.jpg -> foto_2_2.jpg
-    print("NOME SPLITADO: ", nome_splitado)
-    print("VALOR: ", valor)
-    if '_' in caminho_daqui.name and nome_splitado.isdigit():
-        valor_splitado = int(nome_splitado)
-        return valor_splitado
-    return valor
+def cria_caminho_novo(caminho_alvo: Path, caminho_futuro: Path, status: str = 'movido'):
+    valor_splitado = 1
+    contador = 1
+    while caminho_alvo.exists():
+        status = 'renomeado'
+        # print("PRIMEIRO CAMINHO_ALVO: ", caminho_alvo)
+        if contador == 1:
+            caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_alvo.stem + '_' + str(valor_splitado) + caminho_alvo.suffix.lower()))
+            # print("CAMINHO ALVO QUANDO CONTADOR 1: ", caminho_alvo)
+        else:
+            nome_splitado = int(caminho_alvo.stem.split("_")[-1]) + 1
+            # print("NOME SPLITADO: ", nome_splitado)
+            nomes_fora_num = '_'.join([x for ind, x in enumerate(caminho_alvo.stem.split('_')) if ind != len(caminho_alvo.stem.split('_')) - 1])
+            # print("NOMES FORA NUM: ", nomes_fora_num)
+            caminho_alvo = caminho_futuro.parent.joinpath(Path(nomes_fora_num + '_' + str(nome_splitado) + caminho_alvo.suffix.lower()))
+            # print("CAMINHO ALVO DEPOIS DA JUNCAO: ", caminho_alvo)
+        contador += 1
+
+    if not caminho_futuro.exists():
+        caminho_alvo = Path(caminho_futuro.stem + caminho_futuro.suffix.lower())
+    return (caminho_alvo, status)
+
 
 def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
     status = 'movido'
-    valor_splitado = 1
     caminho_alvo = caminho_futuro
     if not caminho_atual.exists():
         # verifica se a origem existe, se nao existir ele retorna um status de erro
@@ -52,38 +62,7 @@ def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
         # se a pasta "pai" nao existe, ele é criada
         caminho_futuro.parent.mkdir(parents=True)
 
-    # contador = 1
-    # while caminho_alvo.exists():
-    #     print("PRIMEIRO CAMINHO_ALVO: ", caminho_alvo)
-    #     if contador == 1:
-    #         caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_alvo.stem + "_" + str(valor_splitado) + caminho_futuro.suffix.lower()))
-    #         print("CAMINHO ALVO QUANDO CONTADOR 1: ", caminho_alvo)
-    #     # se o destino já existe, ele retorna um status de duplicado
-    #     status = 'duplicado'
-    #     # aqui chega o caminho destino pra tentar duplicar o arquivo atraves de _numero, ou seja, se tiver _1 -> _2.
-    #     valor_splitado = verifica_se_existe(caminho_alvo, valor_splitado + 1)
-    #     caminho_alvo = caminho_futuro.parent.joinpath(Path(''.join(caminho_alvo.name.split('_')[0])))
-    #     print("CAMINHO ALVO DEPOIS DA JUNCAO: ", caminho_alvo)
-    #     contador += 1
-
-    contador = 1
-    while caminho_alvo.exists():
-        status = 'duplicado'
-        print("PRIMEIRO CAMINHO_ALVO: ", caminho_alvo)
-        if contador == 1:
-            caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_alvo.stem + '_' + str(valor_splitado) + caminho_alvo.suffix.lower()))
-            print("CAMINHO ALVO QUANDO CONTADOR 1: ", caminho_alvo)
-        else:
-            nome_splitado = int(caminho_alvo.stem.split("_")[-1]) + 1
-            print("NOME SPLITADO: ", nome_splitado)
-            nomes_fora_num = '_'.join([x for ind, x in enumerate(caminho_alvo.stem.split('_')) if ind != len(caminho_alvo.stem.split('_')) - 1])
-            print("NOMES FORA NUM: ", nomes_fora_num)
-            caminho_alvo = caminho_futuro.parent.joinpath(Path(nomes_fora_num + '_' + str(nome_splitado) + caminho_alvo.suffix.lower()))
-            print("CAMINHO ALVO DEPOIS DA JUNCAO: ", caminho_alvo)
-        contador += 1
-
-    if not caminho_futuro.exists():
-        caminho_alvo = Path(caminho_futuro.stem + caminho_futuro.suffix.lower())
+    caminho_alvo, status = cria_caminho_novo(caminho_alvo, caminho_futuro, status)
     caminho_alvo = caminho_alvo.name
     caminho_futuro = caminho_futuro.parent.joinpath(caminho_alvo)
 
@@ -116,8 +95,9 @@ def cria_simulacao(arquivos: list) -> list:
     for arquivo in arquivos:
         caminho_atual = arquivo[0]
         caminho_futuro = CAMINHO_ARG.joinpath(arquivo[1], arquivo[0].name)
-        print(f"Caminho atual: {caminho_atual} | Caminho futuro: {caminho_futuro}")
-        caminhos.append((caminho_atual, caminho_futuro))
+        realidade = cria_caminho_novo(caminho_atual, caminho_futuro)
+        print(f"Caminho atual: {caminho_atual} | Caminho futuro: {realidade[0]}")
+        caminhos.append((caminho_atual, realidade[0]))
     return caminhos
 
 if args.dry_run:
@@ -131,23 +111,23 @@ else:
     decisao = input("Confirmar mudanças? (y/n)\n")
     if decisao == 'y':
         movidos = 0
-        duplicados = 0
+        renomeados = 0
         erros = 0
         for arquivo in arquivos:
             movimento = move_arquivo(arquivo[0], arquivo[1])
             if movimento == 'movido':
                 movidos += 1
                 print(f"Movido - {arquivo}")
-            elif movimento == 'duplicado':
-                duplicados += 1
-                print(f"Duplicado - {arquivo}")
+            elif movimento == 'renomeado':
+                renomeados += 1
+                print(f"Renomeado - {arquivo}")
             elif movimento == 'erro':
                 erros += 1
                 print(f"Erro - {arquivo}")
             else:
                 print('Erro ao mover os arquivos.')
                 sys.exit()
-        print(f"Movidos: {movidos} | Duplicados: {duplicados} | Com erro: {erros}")
+        print(f"Movidos: {movidos} | Renomeados: {renomeados} | Com erro: {erros}")
     elif decisao == 'n':
         print("Operação cancelada.")
         sys.exit()
