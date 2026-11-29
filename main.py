@@ -42,7 +42,7 @@ def verifica_se_existe(caminho_daqui: Path, valor: int = 1) -> int:
 
 def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
     status = 'movido'
-    valor_splitado = 0
+    valor_splitado = 1
     caminho_alvo = caminho_futuro
     if not caminho_atual.exists():
         # verifica se a origem existe, se nao existir ele retorna um status de erro
@@ -52,12 +52,35 @@ def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
         # se a pasta "pai" nao existe, ele é criada
         caminho_futuro.parent.mkdir(parents=True)
 
+    # contador = 1
+    # while caminho_alvo.exists():
+    #     print("PRIMEIRO CAMINHO_ALVO: ", caminho_alvo)
+    #     if contador == 1:
+    #         caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_alvo.stem + "_" + str(valor_splitado) + caminho_futuro.suffix.lower()))
+    #         print("CAMINHO ALVO QUANDO CONTADOR 1: ", caminho_alvo)
+    #     # se o destino já existe, ele retorna um status de duplicado
+    #     status = 'duplicado'
+    #     # aqui chega o caminho destino pra tentar duplicar o arquivo atraves de _numero, ou seja, se tiver _1 -> _2.
+    #     valor_splitado = verifica_se_existe(caminho_alvo, valor_splitado + 1)
+    #     caminho_alvo = caminho_futuro.parent.joinpath(Path(''.join(caminho_alvo.name.split('_')[0])))
+    #     print("CAMINHO ALVO DEPOIS DA JUNCAO: ", caminho_alvo)
+    #     contador += 1
+
+    contador = 1
     while caminho_alvo.exists():
-        # se o destino já existe, ele retorna um status de duplicado
         status = 'duplicado'
-        # aqui chega o caminho destino pra tentar duplicar o arquivo atraves de _numero, ou seja, se tiver _1 -> _2.
-        valor_splitado = verifica_se_existe(caminho_futuro, valor_splitado + 1)
-        caminho_alvo = caminho_futuro.parent.joinpath(Path( + "_" + str(valor_splitado) + caminho_futuro.suffix.lower()))
+        print("PRIMEIRO CAMINHO_ALVO: ", caminho_alvo)
+        if contador == 1:
+            caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_alvo.stem + '_' + str(valor_splitado) + caminho_alvo.suffix.lower()))
+            print("CAMINHO ALVO QUANDO CONTADOR 1: ", caminho_alvo)
+        else:
+            nome_splitado = int(caminho_alvo.stem.split("_")[-1]) + 1
+            print("NOME SPLITADO: ", nome_splitado)
+            nomes_fora_num = '_'.join([x for ind, x in enumerate(caminho_alvo.stem.split('_')) if ind != len(caminho_alvo.stem.split('_')) - 1])
+            print("NOMES FORA NUM: ", nomes_fora_num)
+            caminho_alvo = caminho_futuro.parent.joinpath(Path(nomes_fora_num + '_' + str(nome_splitado) + caminho_alvo.suffix.lower()))
+            print("CAMINHO ALVO DEPOIS DA JUNCAO: ", caminho_alvo)
+        contador += 1
 
     if not caminho_futuro.exists():
         caminho_alvo = Path(caminho_futuro.stem + caminho_futuro.suffix.lower())
