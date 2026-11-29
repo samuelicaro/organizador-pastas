@@ -31,6 +31,8 @@ def verifica_caminho(caminho: Path) -> bool:
 def verifica_se_existe(caminho_daqui: Path, valor: int = 1) -> int:
     print(caminho_daqui)
     nome_splitado = caminho_daqui.stem.split('_')[-1]
+    # TODO: ajeitar a lógica de criar novos nomes a partir do original
+    # problema que está acontecendo: foto.jpg -> foto_2_2.jpg
     print("NOME SPLITADO: ", nome_splitado)
     print("VALOR: ", valor)
     if '_' in caminho_daqui.name and nome_splitado.isdigit():
@@ -55,8 +57,7 @@ def move_arquivo(caminho_atual: Path, caminho_futuro: Path) -> str:
         status = 'duplicado'
         # aqui chega o caminho destino pra tentar duplicar o arquivo atraves de _numero, ou seja, se tiver _1 -> _2.
         valor_splitado = verifica_se_existe(caminho_futuro, valor_splitado + 1)
-
-        caminho_alvo = caminho_futuro.parent.joinpath(Path(caminho_futuro.stem + "_" + str(valor_splitado) + caminho_futuro.suffix.lower()))
+        caminho_alvo = caminho_futuro.parent.joinpath(Path( + "_" + str(valor_splitado) + caminho_futuro.suffix.lower()))
 
     if not caminho_futuro.exists():
         caminho_alvo = Path(caminho_futuro.stem + caminho_futuro.suffix.lower())
